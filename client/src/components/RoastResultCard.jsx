@@ -10,18 +10,20 @@ export default function RoastResultCard({ result, imagePreview, onReset }) {
   const roast = result?.roast || "No roast available.";
   const advice = result?.advice || "";
 
-  // Get score tier and styling
+  // Truncate text if too long
+  const truncatedRoast = roast.length > 280 ? roast.slice(0, 280) + "..." : roast;
+  const truncatedAdvice = advice.length > 120 ? advice.slice(0, 120) + "..." : advice;
+
   const getScoreTier = (score) => {
-    if (score >= 9) return { label: "IMMACULATE", color: "text-green-400", bg: "bg-green-500" };
-    if (score >= 7) return { label: "ACCEPTABLE", color: "text-blue-400", bg: "bg-blue-500" };
-    if (score >= 5) return { label: "MID", color: "text-yellow-400", bg: "bg-yellow-500" };
-    if (score >= 3) return { label: "CONCERNING", color: "text-orange-400", bg: "bg-orange-500" };
-    return { label: "DISASTER", color: "text-red-400", bg: "bg-red-500" };
+    if (score >= 9) return { label: "IMMACULATE", bg: "#22c55e" };
+    if (score >= 7) return { label: "ACCEPTABLE", bg: "#3b82f6" };
+    if (score >= 5) return { label: "MID", bg: "#eab308" };
+    if (score >= 3) return { label: "CONCERNING", bg: "#f97316" };
+    return { label: "DISASTER", bg: "#ef4444" };
   };
 
   const tier = getScoreTier(score);
 
-  // Trigger confetti for high scores
   useEffect(() => {
     if (score >= 8) {
       confetti({
@@ -37,16 +39,19 @@ export default function RoastResultCard({ result, imagePreview, onReset }) {
 
     try {
       const canvas = await html2canvas(cardRef.current, {
-        backgroundColor: "#000000",
+        backgroundColor: "#1a1a1a",
         scale: 2,
         useCORS: true,
         logging: false,
+        allowTaint: true,
       });
 
       const link = document.createElement("a");
       link.download = `roast-my-room-${Date.now()}.png`;
       link.href = canvas.toDataURL("image/png");
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
     } catch (error) {
       console.error("Failed to generate image:", error);
       alert("Failed to download image. Please try again.");
@@ -54,103 +59,198 @@ export default function RoastResultCard({ result, imagePreview, onReset }) {
   };
 
   const handleShare = async () => {
-    const shareText = `My room got a ${score}/10 - "${vibe}" on Roast My Room. ${roast.slice(0, 100)}${roast.length > 100 ? "..." : ""} #RoastMyRoom`;
+    const shareText = `My room got a ${score}/10 - "${vibe}" on Roast My Room. #RoastMyRoom`;
 
     if (navigator.share) {
       try {
         await navigator.share({
           title: "Roast My Room Results",
           text: shareText,
-          url: window.location.href,
         });
       } catch (err) {
         if (err.name !== "AbortError") {
           await navigator.clipboard.writeText(shareText);
-          alert("Link copied to clipboard!");
+          alert("Copied to clipboard!");
         }
       }
     } else {
       await navigator.clipboard.writeText(shareText);
-      alert("Link copied to clipboard!");
+      alert("Copied to clipboard!");
     }
   };
 
   return (
     <div className="space-y-4">
-      {/* Result Card - 9:16 aspect ratio for social sharing */}
+      {/* Result Card */}
       <div
         ref={cardRef}
-        className="relative rounded-3xl bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 p-5 shadow-2xl mx-auto overflow-hidden"
         style={{
           width: "100%",
           maxWidth: "405px",
-          aspectRatio: "9 / 16",
-          minHeight: "720px",
+          height: "720px",
+          background: "linear-gradient(135deg, #f97316 0%, #ef4444 50%, #ec4899 100%)",
+          borderRadius: "24px",
+          padding: "20px",
+          margin: "0 auto",
+          position: "relative",
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
         }}
       >
         {/* Room Image Thumbnail */}
         {imagePreview && (
-          <div className="relative rounded-2xl overflow-hidden mb-4 h-40">
+          <div style={{
+            borderRadius: "16px",
+            overflow: "hidden",
+            marginBottom: "16px",
+            height: "140px",
+            flexShrink: 0,
+          }}>
             <img
               src={imagePreview}
               alt="Your room"
-              className="w-full h-full object-cover"
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           </div>
         )}
 
         {/* Score Display */}
-        <div className="text-center mb-4">
-          <div className="inline-block">
-            <span className="text-7xl font-black text-white drop-shadow-lg">
-              {score}
-            </span>
-            <span className="text-3xl font-bold text-white/80">/10</span>
-          </div>
-          <div className={`inline-block ml-3 ${tier.bg} px-3 py-1 rounded-full`}>
-            <span className="text-white font-black text-sm tracking-wider">
-              {tier.label}
-            </span>
-          </div>
+        <div style={{ textAlign: "center", marginBottom: "16px", flexShrink: 0 }}>
+          <span style={{
+            fontSize: "72px",
+            fontWeight: "900",
+            color: "white",
+            textShadow: "2px 2px 4px rgba(0,0,0,0.3)",
+          }}>
+            {score}
+          </span>
+          <span style={{ fontSize: "28px", fontWeight: "700", color: "rgba(255,255,255,0.8)" }}>
+            /10
+          </span>
+          <span style={{
+            display: "inline-block",
+            marginLeft: "12px",
+            backgroundColor: tier.bg,
+            padding: "4px 12px",
+            borderRadius: "9999px",
+            color: "white",
+            fontWeight: "900",
+            fontSize: "12px",
+            letterSpacing: "0.05em",
+          }}>
+            {tier.label}
+          </span>
         </div>
 
         {/* Vibe Check */}
-        <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-3 mb-4 text-center">
-          <p className="text-white/70 text-xs uppercase tracking-wide font-semibold mb-1">
+        <div style={{
+          backgroundColor: "rgba(255,255,255,0.2)",
+          borderRadius: "12px",
+          padding: "12px 16px",
+          marginBottom: "16px",
+          textAlign: "center",
+          flexShrink: 0,
+        }}>
+          <p style={{
+            color: "rgba(255,255,255,0.7)",
+            fontSize: "10px",
+            textTransform: "uppercase",
+            letterSpacing: "0.1em",
+            fontWeight: "600",
+            marginBottom: "4px",
+          }}>
             VIBE CHECK
           </p>
-          <p className="text-white text-xl font-black uppercase tracking-wide">
+          <p style={{
+            color: "white",
+            fontSize: "18px",
+            fontWeight: "900",
+            textTransform: "uppercase",
+          }}>
             "{vibe}"
           </p>
         </div>
 
         {/* Roast Text */}
-        <div className="bg-white/15 backdrop-blur-md rounded-2xl p-4 mb-4">
-          <p className="text-white/70 text-xs uppercase tracking-wide font-semibold mb-2">
+        <div style={{
+          backgroundColor: "rgba(255,255,255,0.15)",
+          borderRadius: "16px",
+          padding: "16px",
+          marginBottom: "12px",
+          flex: "1",
+          overflow: "hidden",
+        }}>
+          <p style={{
+            color: "rgba(255,255,255,0.7)",
+            fontSize: "10px",
+            textTransform: "uppercase",
+            letterSpacing: "0.1em",
+            fontWeight: "600",
+            marginBottom: "8px",
+          }}>
             THE ROAST
           </p>
-          <p className="text-white text-base italic leading-relaxed font-medium">
-            "{roast}"
+          <p style={{
+            color: "white",
+            fontSize: "14px",
+            fontStyle: "italic",
+            lineHeight: "1.5",
+            fontWeight: "500",
+          }}>
+            "{truncatedRoast}"
           </p>
         </div>
 
-        {/* Advice (if exists) */}
-        {advice && (
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 mb-4">
-            <p className="text-white/70 text-xs uppercase tracking-wide font-semibold mb-1">
+        {/* Advice */}
+        {truncatedAdvice && (
+          <div style={{
+            backgroundColor: "rgba(255,255,255,0.1)",
+            borderRadius: "12px",
+            padding: "12px 16px",
+            marginBottom: "12px",
+            flexShrink: 0,
+          }}>
+            <p style={{
+              color: "rgba(255,255,255,0.7)",
+              fontSize: "10px",
+              textTransform: "uppercase",
+              letterSpacing: "0.1em",
+              fontWeight: "600",
+              marginBottom: "4px",
+            }}>
               PRO TIP
             </p>
-            <p className="text-white/90 text-sm">{advice}</p>
+            <p style={{ color: "rgba(255,255,255,0.9)", fontSize: "12px" }}>
+              {truncatedAdvice}
+            </p>
           </div>
         )}
 
-        {/* Footer - Branding */}
-        <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between pt-3 border-t border-white/20">
-          <p className="text-white/80 text-sm font-bold">RoastMyRoom.app</p>
+        {/* Footer */}
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          paddingTop: "12px",
+          borderTop: "1px solid rgba(255,255,255,0.2)",
+          flexShrink: 0,
+        }}>
+          <p style={{ color: "rgba(255,255,255,0.8)", fontSize: "14px", fontWeight: "700" }}>
+            RoastMyRoom.app
+          </p>
           <button
             onClick={handleShare}
-            className="px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-bold rounded-full transition-all backdrop-blur-sm"
+            style={{
+              backgroundColor: "rgba(255,255,255,0.2)",
+              color: "white",
+              fontSize: "12px",
+              fontWeight: "700",
+              padding: "6px 12px",
+              borderRadius: "9999px",
+              border: "none",
+              cursor: "pointer",
+            }}
           >
             Share Results
           </button>
@@ -161,7 +261,7 @@ export default function RoastResultCard({ result, imagePreview, onReset }) {
       <div className="flex gap-3 justify-center">
         <button
           onClick={handleDownload}
-          className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold rounded-xl hover:from-orange-600 hover:to-red-600 transition-all shadow-lg hover:shadow-xl"
+          className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold rounded-xl hover:from-orange-600 hover:to-red-600 transition-all shadow-lg"
         >
           Download Card
         </button>
@@ -173,19 +273,16 @@ export default function RoastResultCard({ result, imagePreview, onReset }) {
         </button>
       </div>
 
-      {/* Social Share Buttons */}
+      {/* Social Share */}
       <div className="flex gap-2 justify-center">
         <button
           onClick={() => {
             const text = encodeURIComponent(
               `My room got a ${score}/10 on Roast My Room - "${vibe}" #RoastMyRoom`
             );
-            window.open(
-              `https://twitter.com/intent/tweet?text=${text}`,
-              "_blank"
-            );
+            window.open(`https://twitter.com/intent/tweet?text=${text}`, "_blank");
           }}
-          className="px-4 py-2 bg-black text-white text-sm font-semibold rounded-lg hover:bg-gray-900 transition-colors"
+          className="px-4 py-2 bg-black text-white text-sm font-semibold rounded-lg hover:bg-gray-900"
         >
           Share on X
         </button>
@@ -195,7 +292,7 @@ export default function RoastResultCard({ result, imagePreview, onReset }) {
             await navigator.clipboard.writeText(text);
             alert("Copied! Paste in your Instagram story");
           }}
-          className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-sm font-semibold rounded-lg hover:from-purple-600 hover:to-pink-600 transition-colors"
+          className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-sm font-semibold rounded-lg"
         >
           Copy for Instagram
         </button>
